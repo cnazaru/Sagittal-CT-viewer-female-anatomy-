@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CT Sagittal Viewer</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; }
+    #slider-container { width: 500px; margin: 20px auto; }
+  </style>
+</head>
+<body>
+  <h2>CT Sagittal Viewer</h2>
+  <div id="plot" style="width:500px;height:500px;"></div>
+  <div id="slider-container">
+    <input type="range" id="sliceSlider" min="35" max="135" value="35">
+    <p>Slice: <span id="sliceNumber">35</span></p>
+  </div>
+
+  <script>
+    // --- Configuration ---
+    const startSlice = 35;
+    const endSlice = 134;
+
+    // Add annotations here (slice_number: [x, y, w, h, label])
+    const annotationsDict = {
+      84: [{x:94, y:13, w:12, h:12, label:"Bladder"}],
+      86: [{x:107, y:31, w:10, h:14, label:"Sigmoid Colon"}],
+      87: [{x:115, y:18, w:12, h:16, label:"Rectum"}],
+      94: [{x:95, y:12, w:20, h:15, label:"Vagina"}],
+      82: [{x:104, y:26, w:5, h:5, label:"Cervix"}],
+      91: [{x:93, y:24, w:18, h:18, label:"Uterus"}]
+    };
+
+    // --- Preload images ---
+    let images = [];
+    for (let i=startSlice; i<=endSlice; i++){
+      let img = new Image();
+      img.src = `slice_${i}.png`; // PNGs are in the same folder
+      images.push(img);
+    }
+
+    const plotDiv = document.getElementById('plot');
+
+    function updateSlice(sliceNumber){
+      const sliceIndex = sliceNumber - startSlice;
+      const img = images[sliceIndex];
+
+      // Build shapes and annotations
+      let shapes = [];
+      let layoutAnnotations = [];
+      if (annotationsDict[sliceNumber]){
+        annotationsDict[sliceNumber].forEach(obj=>{
+          shapes.push({
+            type: 'rect',
+            x0: obj.x, y0: obj.y,
+            x1: obj.x + obj.w, y1: obj.y + obj.h,
+            line: {color: 'red', width: 2}
+          });
+          layoutAnnotations.push({
+            x: obj.x + obj.w + 2,
+            y: obj.y + obj.h/2,
+            text: obj.label,
+            showarrow: false,
+            font: {color:'red', size:12}
+          });
+        });
+      }
+
+      const data = [{
+        type: 'image',
+        source: img.src,
+        x: [0], y: [0],
+        xaxis: 'x', yaxis: 'y'
+      }];
+
+      Plotly.react(plotDiv, data, {
+        xaxis: {visible:false, range:[0, img.width]},
+        yaxis: {visible:false, range:[0, img.height], scaleanchor:"x"},
+        shapes: shapes,
+        annotations: layoutAnnotations,
+        margin: {t:0, b:0, l:0, r:0}
+      });
+    }
+
+    // Initial slice
+    updateSlice(startSlice);
+
+    // Slider interaction
+    const slider = document.getElementById('sliceSlider');
+    const sliceLabel = document.getElementById('sliceNumber');
+    slider.addEventListener('input', function(){
+      const sliceNumber = parseInt(this.value);
+      sliceLabel.textContent = sliceNumber;
+      updateSlice(sliceNumber);
+    });
+  </script>
+</body>
+</html>
